@@ -83,3 +83,7 @@ class Post(Base):
     @property
     def author_email(self) -> str | None:
         return self.author.email if self.author else None
+
+    @property
+    def author_name(self) -> str | None:
+        return self.author.full_name if self.author else None

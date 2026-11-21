@@ -74,7 +74,7 @@ class PostUpdate(BaseModel):
     _check_color = field_validator("placeholder_color")(_validate_hex_color)
 
 
-class PostOut(BaseModel):
+class PostFieldsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
@@ -91,9 +91,21 @@ class PostOut(BaseModel):
     placeholder_color: str | None
     status: PostStatus
     author_id: uuid.UUID
-    author_email: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class PostOut(PostFieldsOut):
+    author_email: str | None
+
+
+class PublicPostOut(PostFieldsOut):
+    """A published post as seen by logged-out visitors.
+
+    Public responses expose the author's name but never their email.
+    """
+
+    author_name: str | None = None
 
 
 class PostListItem(PostOut):
@@ -108,8 +120,27 @@ class PostListItem(PostOut):
     author_name: str | None = None
 
 
+class PublicPostListItem(PublicPostOut):
+    """A published post in a public list.
+
+    ``title`` mirrors ``headline`` and legacy ``author`` mirrors the author's
+    full name for backwards compatibility.
+    """
+
+    title: str | None
+    author: str | None
+
+
 class PaginatedPosts(BaseModel):
     items: list[PostListItem]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+class PaginatedPublicPosts(BaseModel):
+    items: list[PublicPostListItem]
     total: int
     page: int
     page_size: int

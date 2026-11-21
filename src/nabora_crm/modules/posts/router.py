@@ -17,11 +17,14 @@ from nabora_crm.modules.auth.dependencies import (
 from nabora_crm.modules.posts.models import PostSection, PostStatus, PostTopic
 from nabora_crm.modules.posts.schemas import (
     PaginatedPosts,
+    PaginatedPublicPosts,
     PostCreate,
     PostListItem,
     PostOut,
     PostStatusCounts,
     PostUpdate,
+    PublicPostListItem,
+    PublicPostOut,
     RequestChangesRequest,
 )
 from nabora_crm.modules.posts.service import (
@@ -53,7 +56,7 @@ def create_post_endpoint(
     return PostOut.model_validate(post)
 
 
-@router.get("", response_model=PaginatedPosts)
+@router.get("", response_model=PaginatedPosts | PaginatedPublicPosts)
 def list_posts_endpoint(
     section: PostSection | None = None,
     topic: PostTopic | None = None,
@@ -62,7 +65,7 @@ def list_posts_endpoint(
     page_size: int = Query(10, ge=1, le=100),
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_current_user),
-) -> PaginatedPosts:
+) -> PaginatedPosts | PaginatedPublicPosts:
     """List posts. Public guests see published posts; auth users see their own."""
     posts, total = list_posts(
         db,
@@ -73,9 +76,29 @@ def list_posts_endpoint(
         offset=(page - 1) * page_size,
         limit=page_size,
     )
+    pages = (total + page_size - 1) // page_size
+
+    if user is None:
+        # Public responses expose the author's name but never the email.
+        items = [
+            PublicPostListItem(
+                **PublicPostOut.model_validate(post).model_dump(),
+                title=post.headline,
+                author=post.author_name,
+            )
+            for post in posts
+        ]
+        return PaginatedPublicPosts(
+            items=items,
+            total=total,
+            page=page,
+            page_size=page_size,
+            pages=pages,
+        )
+
     # Only reviewers (e.g. admins) get the author's name; other users only
     # see their own posts and do not need it.
-    show_author_name = user is not None and can_review(db, user)
+    show_author_name = can_review(db, user)
     items = [
         PostListItem(
             **PostOut.model_validate(post).model_dump(),
@@ -89,7 +112,6 @@ def list_posts_endpoint(
         )
         for post in posts
     ]
-    pages = (total + page_size - 1) // page_size
     return PaginatedPosts(
         items=items,
         total=total,
@@ -116,14 +138,16 @@ def get_post_stats_endpoint(
     )
 
 
-@router.get("/{post_id}", response_model=PostOut)
+@router.get("/{post_id}", response_model=PostOut | PublicPostOut)
 def get_post_endpoint(
     post_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_current_user),
-) -> PostOut:
+) -> PostOut | PublicPostOut:
     """Get a single post. Guests can only fetch published posts."""
     post = get_post_or_404(db, user=user, post_id=post_id)
+    if user is None:
+        return PublicPostOut.model_validate(post)
     return PostOut.model_validate(post)
 
 

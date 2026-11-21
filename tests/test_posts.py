@@ -1,5 +1,6 @@
 """Tests for the posts CRUD endpoints."""
 
+import json
 import uuid
 
 import pytest
@@ -441,7 +442,13 @@ def test_guest_can_list_and_get_published_posts(
     assert draft["id"] not in ids
     assert all(p["status"] == "published" for p in body["items"])
     assert body["total"] == len(body["items"])
-    assert all(p["author_name"] is None for p in body["items"])
+    item = next(p for p in body["items"] if p["id"] == published["id"])
+    assert item["author_name"] == "Contributor Person"
+    assert item["author"] == item["author_name"]
+    assert "author_email" not in item
+    assert all("author_email" not in p for p in body["items"])
+    assert all(p["author"] == p["author_name"] for p in body["items"])
+    assert "contributor@test.example" not in json.dumps(body)
 
     # A guest cannot use the status filter to reveal unpublished posts.
     drafts = client.get("/v1/posts?status=draft&page_size=100")
@@ -450,10 +457,29 @@ def test_guest_can_list_and_get_published_posts(
 
     detail = client.get(f"/v1/posts/{published['id']}")
     assert detail.status_code == 200, detail.text
-    assert detail.json()["id"] == published["id"]
+    detail_body = detail.json()
+    assert detail_body["id"] == published["id"]
+    assert detail_body["author_name"] == "Contributor Person"
+    assert "author_email" not in detail_body
+    assert "contributor@test.example" not in json.dumps(detail_body)
 
     hidden = client.get(f"/v1/posts/{draft['id']}")
     assert hidden.status_code == 400
+
+
+def test_authenticated_post_detail_keeps_author_email(client, contributor_headers):
+    created = client.post(
+        "/v1/posts",
+        json=_payload(topic="Nutrition Basics"),
+        headers=contributor_headers,
+    )
+    assert created.status_code == 201, created.text
+
+    detail = client.get(
+        f"/v1/posts/{created.json()['id']}", headers=contributor_headers
+    )
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["author_email"] == "contributor@test.example"
 
 
 def _ensure_role(client, admin_headers, name, permission_names):

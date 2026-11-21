@@ -78,7 +78,7 @@ POST /v1/posts
   "headline": "Why protein matters",
   "introduction": "A short intro paragraph.",
   "evidence_explanation": "What the research says.",
-  "sources_references": "1. Smith et al. 2024",
+  "sources_and_references": "1. Smith et al. 2024",
   "image_url": "https://example.com/image.jpg",
   "placeholder_color": "#3a7bd5",
   "status": "draft"
@@ -93,7 +93,9 @@ POST /v1/posts
 
 ---
 
-## Post Object Shape
+## Post Object Shape (Authenticated)
+
+Authenticated and write responses include `author_email`.
 
 ```json
 {
@@ -102,7 +104,7 @@ POST /v1/posts
   "introduction": "...",
   "evidence_explanation": "...",
   "practical_guidance": "...",
-  "sources_references": "...",
+  "sources_and_references": "...",
   "review_note": null,
   "section": "nutrition",
   "topic": "Nutrition Basics",
@@ -117,6 +119,35 @@ POST /v1/posts
 ```
 
 `review_note` is populated when a reviewer requests changes. Show it to the author so they know what to fix.
+
+## Public Post Object Shape
+
+Logged-out responses for published posts include the author's full name and
+never expose `author_email`.
+
+```json
+{
+  "id": "uuid",
+  "headline": "Why protein matters",
+  "introduction": "...",
+  "evidence_explanation": "...",
+  "practical_guidance": "...",
+  "sources_and_references": "...",
+  "review_note": null,
+  "section": "nutrition",
+  "topic": "Nutrition Basics",
+  "image_url": "https://example.com/image.jpg",
+  "placeholder_color": "#3a7bd5",
+  "status": "published",
+  "author_id": "uuid",
+  "author_name": "Jane Doe",
+  "created_at": "2026-11-15T10:00:00Z",
+  "updated_at": "2026-11-15T10:00:00Z"
+}
+```
+
+If the author has no full name, `author_name` is `null`; it never falls back to
+the email address.
 
 ---
 
@@ -143,9 +174,9 @@ This endpoint is public. Without an `Authorization` header, only `published` pos
 {
   "items": [
     {
-      ...all PostOut fields...,
+      ...all public PostOut fields...,
       "title": "Why protein matters",
-      "author": "jane@example.com",
+      "author": "Jane Doe",
       "author_name": "Jane Doe"
     }
   ],
@@ -156,7 +187,10 @@ This endpoint is public. Without an `Authorization` header, only `published` pos
 }
 ```
 
-`title` mirrors `headline` and `author` mirrors `author_email` — both are provided for backwards compatibility. `author_name` is only populated for users with `posts:review`.
+For logged-out requests, `author` mirrors `author_name` (the full name) and
+`author_email` is omitted. Authenticated responses retain `author_email` and
+legacy `author` mirrors the email; `author_name` is populated only for users
+with `posts:review`.
 
 ---
 
@@ -188,7 +222,10 @@ Counts reflect the same visibility rules as the list endpoint.
 GET /v1/posts/{post_id}
 ```
 
-Public: no token is required to fetch a `published` post. Returns the full post object.
+Public: no token is required to fetch a `published` post. Logged-out requests
+return the public post shape with `author_name` and no `author_email`.
+Authenticated requests return the authenticated shape, including
+`author_email`.
 
 ---
 
