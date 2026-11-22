@@ -14,6 +14,7 @@ nobara-backend/
 │   │   ├── security.py      # Password hashing (bcrypt) + JWT create/decode
 │   │   ├── exceptions.py     # Domain exception hierarchy
 │   │   ├── permissions.py    # RBAC permission constants
+│   │   ├── rate_limit.py    # SlowAPI limiter, client-IP key, 429 handler
 │   │   └── logging.py       # Centralized logging setup
 │   │
 │   ├── db/                  # Database layer
@@ -139,6 +140,19 @@ No circular dependencies exist. Each layer depends only on layers below it.
 
 Interactive API docs available at `/docs` (Swagger) and `/redoc` (ReDoc) when running.
 
+## Rate Limiting
+
+Public and abuse-prone endpoints are rate limited per client IP with SlowAPI.
+Limits include login (`10/minute`), password reset (`10/hour`), contact form
+(`5/minute`), invitation acceptance (`10/hour`), public post reads
+(`120/minute`), and uploads (`20/minute`).
+
+Exceeded requests return `429` with `Retry-After` and `X-RateLimit-*` headers.
+`GET /health` is unlimited so the keep-alive cron is never blocked.
+
+See [docs/rate-limiting.md](./docs/rate-limiting.md) for the full matrix,
+configuration, Redis migration notes, and testing details.
+
 ## Environment Variables
 
 Copy `.env.example` to `.env` and fill in:
@@ -157,6 +171,9 @@ Copy `.env.example` to `.env` and fill in:
 | `CORS_ORIGINS` | Comma-separated allowed browser origins |
 | `FRONTEND_URL` | Frontend base URL (used in invitation links and always allowed by CORS) |
 | `PASSWORD_RESET_TOKEN_EXPIRE_MINUTES` | Password reset link lifetime (default: 30) |
+| `RATE_LIMIT_ENABLED` | Enable/disable rate limiting (default: `true`) |
+| `RATE_LIMIT_STORAGE_URI` | Limiter storage; `memory://` by default, Redis URL for multi-instance |
+| `RATE_LIMIT_TRUST_X_FORWARDED_FOR` | Use the first `X-Forwarded-For` hop for client IPs (default: `true`) |
 
 > Browser requests from `FRONTEND_URL` are always allowed, so deploying the frontend to a new URL only requires updating `FRONTEND_URL`. Add any additional origins (for example, local development) to `CORS_ORIGINS`.
 

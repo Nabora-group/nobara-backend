@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 
+from nabora_crm.core.rate_limit import UPLOAD_LIMIT, limiter
 from nabora_crm.modules.auth.dependencies import get_current_user
 from nabora_crm.modules.uploads.schemas import UploadResponse
 from nabora_crm.modules.uploads.service import upload_file
@@ -9,7 +10,10 @@ router = APIRouter(prefix="/uploads", tags=["uploads"])
 
 
 @router.post("", response_model=UploadResponse, status_code=201)
+@limiter.limit(UPLOAD_LIMIT)
 def upload(
+    request: Request,
+    response: Response,
     file: UploadFile = File(...),
     _user: User = Depends(get_current_user),
 ) -> UploadResponse:

@@ -24,6 +24,7 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
     "cloudinary>=1.47.0",
     "cryptography>=50.0.0",
+    "slowapi>=0.1.10",
 ]
 
 [dependency-groups]

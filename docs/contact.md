@@ -118,7 +118,7 @@ submissions. The person's name and email are visible via the linked `Person`.
 
 - Each submission creates a new activity, even when the same email was used
   before. Repeat contacts remain visible in the person's activity history.
-- There is no built-in rate limiting or captcha yet. Add spam protection at the
-  frontend or as middleware if abuse appears.
+- The public endpoint is rate limited to `5/minute` and `20/hour` per client IP.
+  There is no captcha yet; add one if spam still gets through.
 - Every submission writes a `contact.received` audit log entry with the
   visitor's email as `actor_email` and no `actor_id`.

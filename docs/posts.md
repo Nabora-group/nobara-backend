@@ -159,6 +159,8 @@ GET /v1/posts
 
 This endpoint is public. Without an `Authorization` header, only `published` posts are returned (the `status` filter is ignored for guests).
 
+Public reads are rate limited to `120/minute` per client IP.
+
 **Query parameters:**
 
 | Param | Type | Description |

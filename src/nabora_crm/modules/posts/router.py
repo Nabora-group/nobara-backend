@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from nabora_crm.core.permissions import (
@@ -9,6 +9,7 @@ from nabora_crm.core.permissions import (
     POSTS_REVIEW,
     POSTS_WRITE,
 )
+from nabora_crm.core.rate_limit import PUBLIC_POSTS_LIMIT, limiter
 from nabora_crm.db.session import get_db
 from nabora_crm.modules.auth.dependencies import (
     get_optional_current_user,
@@ -57,7 +58,10 @@ def create_post_endpoint(
 
 
 @router.get("", response_model=PaginatedPosts | PaginatedPublicPosts)
+@limiter.limit(PUBLIC_POSTS_LIMIT)
 def list_posts_endpoint(
+    request: Request,
+    response: Response,
     section: PostSection | None = None,
     topic: PostTopic | None = None,
     status: PostStatus | None = None,
@@ -139,7 +143,10 @@ def get_post_stats_endpoint(
 
 
 @router.get("/{post_id}", response_model=PostOut | PublicPostOut)
+@limiter.limit(PUBLIC_POSTS_LIMIT)
 def get_post_endpoint(
+    request: Request,
+    response: Response,
     post_id: uuid.UUID,
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_current_user),

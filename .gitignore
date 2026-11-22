@@ -12,6 +12,9 @@ build/
 # Environment variables
 .env
 
+# Local keep-alive log
+/scripts/keepalive.log
+
 # IDE
 .vscode/
 .idea/

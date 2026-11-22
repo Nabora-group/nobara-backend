@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from nabora_crm.core.permissions import CRM_READ
+from nabora_crm.core.rate_limit import CONTACT_MESSAGE_LIMIT, limiter
 from nabora_crm.db.session import get_db
 from nabora_crm.modules.auth.dependencies import require_permission
 from nabora_crm.modules.contact.schemas import (
@@ -34,7 +35,10 @@ def _to_out(activity: Activity) -> ContactMessageOut:
 
 
 @router.post("", response_model=ContactMessageOut, status_code=201)
+@limiter.limit(CONTACT_MESSAGE_LIMIT)
 def submit_contact_message_endpoint(
+    request: Request,
+    response: Response,
     payload: ContactCreate,
     db: Session = Depends(get_db),
 ) -> ContactMessageOut:

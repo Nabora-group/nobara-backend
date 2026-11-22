@@ -1,7 +1,14 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from nabora_crm.core.rate_limit import (
+    FORGOT_PASSWORD_LIMIT,
+    LOGIN_LIMIT,
+    REFRESH_LIMIT,
+    RESET_PASSWORD_LIMIT,
+    limiter,
+)
 from nabora_crm.db.session import get_db
 from nabora_crm.modules.audit.models import AuditAction
 from nabora_crm.modules.audit.service import log_action
@@ -28,7 +35,10 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login")
+@limiter.limit(LOGIN_LIMIT)
 def login(
+    request: Request,
+    response: Response,
     credentials: LoginRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -56,12 +66,15 @@ def logout(
 
 
 @router.post("/refresh")
+@limiter.limit(REFRESH_LIMIT)
 def refresh_token(
-    request: TokenRequest,
+    request: Request,
+    response: Response,
+    payload: TokenRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """Issue a new access token using a valid refresh token."""
-    return refresh_access_token(db, request.refresh_token)
+    return refresh_access_token(db, payload.refresh_token)
 
 
 @router.post("/change-password")
@@ -81,7 +94,10 @@ def change_password_endpoint(
 
 
 @router.post("/forgot-password")
+@limiter.limit(FORGOT_PASSWORD_LIMIT)
 def forgot_password_endpoint(
+    request: Request,
+    response: Response,
     payload: ForgotPasswordRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
@@ -96,7 +112,10 @@ def forgot_password_endpoint(
 
 
 @router.post("/reset-password")
+@limiter.limit(RESET_PASSWORD_LIMIT)
 def reset_password_endpoint(
+    request: Request,
+    response: Response,
     payload: ResetPasswordRequest,
     db: Session = Depends(get_db),
 ) -> dict[str, str]:

@@ -1,11 +1,12 @@
 import logging
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from nabora_crm.core.config import settings
 from nabora_crm.core.exceptions import EmailSendError
 from nabora_crm.core.permissions import INVITATIONS_WRITE
+from nabora_crm.core.rate_limit import INVITATION_ACCEPT_LIMIT, limiter
 from nabora_crm.db.session import get_db
 from nabora_crm.modules.auth.dependencies import require_permission
 from nabora_crm.modules.invitations.schemas import (
@@ -82,7 +83,10 @@ def resend_invitation_endpoint(
 
 
 @router.post("/accept", response_model=InviteUserResponse)
+@limiter.limit(INVITATION_ACCEPT_LIMIT)
 def accept_invitation_endpoint(
+    request: Request,
+    response: Response,
     payload: AcceptInviteRequest,
     db: Session = Depends(get_db),
 ) -> InviteUserResponse:

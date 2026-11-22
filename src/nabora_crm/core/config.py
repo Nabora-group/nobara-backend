@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     # CORS (comma-separated origins)
     CORS_ORIGINS: str = ""
 
+    # Rate limiting
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_STORAGE_URI: str = "memory://"
+    # Render terminates TLS at its proxy; trust the first X-Forwarded-For hop.
+    RATE_LIMIT_TRUST_X_FORWARDED_FOR: bool = True
+
     # Email / SMTP settings (kept for reference but no longer used for sending)
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

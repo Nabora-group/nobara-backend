@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -26,6 +27,10 @@ from nabora_crm.core.exceptions import (
     UploadError,
 )
 from nabora_crm.core.logging import redact_credentials, setup_logging
+from nabora_crm.core.rate_limit import (
+    limiter,
+    rate_limit_exceeded_handler,
+)
 from nabora_crm.db.init_db import init_db
 from nabora_crm.db.session import engine
 from nabora_crm.modules.notifications.broker import notification_broker
@@ -58,6 +63,9 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 # ---------------------------------------------------------------------------
 # Domain exception handlers
@@ -153,6 +161,12 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[
+        "Retry-After",
+        "X-RateLimit-Limit",
+        "X-RateLimit-Remaining",
+        "X-RateLimit-Reset",
+    ],
 )
 
 # ---------------------------------------------------------------------------

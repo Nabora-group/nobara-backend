@@ -86,6 +86,21 @@ unreadable.
 
 ---
 
+## Rate Limiting
+
+Sensitive public endpoints are rate limited per client IP: login, token
+refresh, password reset, contact submissions, invitation acceptance, public
+post reads, and uploads. Exceeded requests return `429` with `Retry-After` and
+`X-RateLimit-*` headers. `GET /health` is exempt.
+
+Limiter state is stored in process memory by default. It resets on redeploy and
+is not shared between multiple instances. Set `RATE_LIMIT_STORAGE_URI` to a
+Redis URL before scaling beyond one process.
+
+See [rate-limiting.md](./rate-limiting.md) for the full matrix.
+
+---
+
 ## Scope & Limitations
 
 - **Threat model:** protects database files and backups. It does not protect

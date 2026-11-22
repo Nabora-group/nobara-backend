@@ -29,6 +29,7 @@ os.environ.setdefault("INVITATION_TOKEN_EXPIRE_DAYS", "7")
 import pytest
 from fastapi.testclient import TestClient
 
+from nabora_crm.core.rate_limit import limiter
 from nabora_crm.db.base import Base
 from nabora_crm.db.session import engine
 from nabora_crm.main import app
@@ -40,6 +41,14 @@ import nabora_crm.modules.crm.models  # noqa: F401
 import nabora_crm.modules.notifications.models  # noqa: F401
 import nabora_crm.modules.posts.models  # noqa: F401
 import nabora_crm.modules.roles.models  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def _reset_rate_limits():
+    """Keep rate-limit counters from leaking between session-scoped tests."""
+    limiter.reset()
+    yield
+    limiter.reset()
 
 
 @pytest.fixture(scope="session")
