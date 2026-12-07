@@ -130,7 +130,9 @@ def upgrade() -> None:
             {"name": role_name},
         ).scalar()
         conn.execute(
-            sa.text("UPDATE users SET role_id = :role_id WHERE role = :role_name"),
+            sa.text(
+                "UPDATE users SET role_id = :role_id WHERE role::text = :role_name"
+            ),
             {"role_id": role_id, "role_name": role_name},
         )
 
