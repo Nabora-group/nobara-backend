@@ -21,6 +21,9 @@ class AuditAction:
     PASSWORD_CHANGED = "auth.password_changed"
     PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"
     PASSWORD_RESET = "auth.password_reset"
+    OTP_REQUESTED = "auth.otp_requested"
+    OTP_LOGIN = "auth.otp_login"
+    OTP_FAILED = "auth.otp_failed"
 
     # Users
     USER_CREATED = "user.created"

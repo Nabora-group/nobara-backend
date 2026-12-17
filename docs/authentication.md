@@ -34,6 +34,68 @@ Store both tokens. The access token expires after 30 minutes. The refresh token 
 
 ---
 
+## Email One-Time Code Login
+
+Users can alternatively sign in with a 6-digit code emailed to their address,
+without entering their password.
+
+### Request a code
+
+```
+POST /v1/auth/otp/request
+```
+
+No authentication required.
+
+**Request body:**
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response (always the same, whether or not the account exists):**
+```json
+{
+  "message": "If an account with that email exists, a login code has been sent."
+}
+```
+
+If the email belongs to an active account, a 6-digit code is sent to that
+address. Pending and inactive accounts are ignored. Requesting a new code
+invalidates any previous code for that user.
+
+Codes are stored in the database as bcrypt hashes — never in plaintext — and
+expire after `EMAIL_OTP_EXPIRE_MINUTES` (default 10 minutes).
+
+### Log in with the code
+
+```
+POST /v1/auth/otp/login
+```
+
+No authentication required.
+
+**Request body:**
+```json
+{
+  "email": "user@example.com",
+  "code": "123456"
+}
+```
+
+**Response:** Same shape as password login — `access_token` and `refresh_token`.
+
+Codes are single-use. After `EMAIL_OTP_MAX_ATTEMPTS` (default 5) wrong attempts
+the code is invalidated and a new one must be requested. Invalid, expired, or
+already-used codes return `401`.
+
+**Side effects:** Successful login creates a welcome notification if needed and
+an `auth.otp_login` audit log entry. Failed attempts are logged as
+`auth.otp_failed`.
+
+---
+
 ## Get Current User Profile
 
 ```

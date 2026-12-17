@@ -100,6 +100,8 @@ No circular dependencies exist. Each layer depends only on layers below it.
 | GET | `/` | None | Welcome message |
 | GET | `/health` | None | Health check |
 | POST | `/v1/auth/login` | None | Authenticate, return access + refresh tokens |
+| POST | `/v1/auth/otp/request` | None | Email a one-time login code |
+| POST | `/v1/auth/otp/login` | None | Log in with an emailed one-time code |
 | POST | `/v1/auth/logout` | Bearer | Logout (client discards tokens) |
 | POST | `/v1/auth/refresh` | Refresh token | Issue new access token |
 | GET | `/v1/auth/me` | Bearer | Current user profile (role + permissions) |
@@ -143,7 +145,8 @@ Interactive API docs available at `/docs` (Swagger) and `/redoc` (ReDoc) when ru
 ## Rate Limiting
 
 Public and abuse-prone endpoints are rate limited per client IP with SlowAPI.
-Limits include login (`10/minute`), password reset (`10/hour`), contact form
+Limits include login (`10/minute`), password reset (`10/hour`), email OTP
+request (`5/minute`), email OTP login (`10/minute`), contact form
 (`5/minute`), invitation acceptance (`10/hour`), public post reads
 (`120/minute`), and uploads (`20/minute`).
 
@@ -171,6 +174,8 @@ Copy `.env.example` to `.env` and fill in:
 | `CORS_ORIGINS` | Comma-separated allowed browser origins |
 | `FRONTEND_URL` | Frontend base URL (used in invitation links and always allowed by CORS) |
 | `PASSWORD_RESET_TOKEN_EXPIRE_MINUTES` | Password reset link lifetime (default: 30) |
+| `EMAIL_OTP_EXPIRE_MINUTES` | Email one-time login code lifetime (default: 10) |
+| `EMAIL_OTP_MAX_ATTEMPTS` | Failed attempts before an email code is invalidated (default: 5) |
 | `RATE_LIMIT_ENABLED` | Enable/disable rate limiting (default: `true`) |
 | `RATE_LIMIT_STORAGE_URI` | Limiter storage; `memory://` by default, Redis URL for multi-instance |
 | `RATE_LIMIT_TRUST_X_FORWARDED_FOR` | Use the first `X-Forwarded-For` hop for client IPs (default: `true`) |

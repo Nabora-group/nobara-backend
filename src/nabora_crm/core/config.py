@@ -71,6 +71,10 @@ class Settings(BaseSettings):
     # Password reset token expiry (minutes)
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
+    # Email one-time login code
+    EMAIL_OTP_EXPIRE_MINUTES: int = 10
+    EMAIL_OTP_MAX_ATTEMPTS: int = 5
+
     # SSE notifications
     SSE_TICKET_EXPIRE_SECONDS: int = 60
     SSE_HEARTBEAT_SECONDS: int = 20

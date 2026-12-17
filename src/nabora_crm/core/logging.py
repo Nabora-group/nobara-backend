@@ -12,6 +12,9 @@ _SENSITIVE_FIELDS = frozenset(
         "access_token",
         "invite_token",
         "hashed_password",
+        "code",
+        "otp",
+        "otp_code",
     }
 )
 

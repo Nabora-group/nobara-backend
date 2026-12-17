@@ -30,6 +30,8 @@ Content-Type: application/json
 | `POST /v1/auth/refresh` | 60/minute |
 | `POST /v1/auth/forgot-password` | 10/hour |
 | `POST /v1/auth/reset-password` | 10/hour |
+| `POST /v1/auth/otp/request` | 5/minute and 20/hour |
+| `POST /v1/auth/otp/login` | 10/minute and 50/hour |
 | `POST /v1/contact-messages` | 5/minute and 20/hour |
 | `POST /v1/invitations/accept` | 10/hour |
 | `GET /v1/posts` | 120/minute |

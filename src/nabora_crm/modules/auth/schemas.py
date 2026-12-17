@@ -38,6 +38,19 @@ class ResetPasswordRequest(BaseModel):
     new_password: str = Field(min_length=8)
 
 
+class OtpRequest(BaseModel):
+    """Request a one-time login code by email."""
+
+    email: EmailStr
+
+
+class OtpLoginRequest(BaseModel):
+    """Log in with a one-time code sent to the user's email."""
+
+    email: EmailStr
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
 class UserProfile(BaseModel):
     id: uuid.UUID
     email: str

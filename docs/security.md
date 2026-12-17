@@ -5,7 +5,8 @@ written and decrypted when they are read. The database and its backups only
 contain ciphertext, so a stolen database dump does not expose the values.
 
 Credentials are unchanged: passwords remain one-way bcrypt hashes, not
-encrypted values.
+encrypted values. Email one-time login codes are also stored as one-way bcrypt
+hashes and are deleted once used, expired, or invalidated.
 
 ---
 

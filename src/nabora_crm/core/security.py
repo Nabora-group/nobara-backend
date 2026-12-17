@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -6,6 +7,11 @@ import bcrypt
 from jose import jwt
 
 from nabora_crm.core.config import settings
+
+
+def generate_otp_code(length: int = 6) -> str:
+    """Generate a cryptographically secure numeric one-time code."""
+    return f"{secrets.randbelow(10 ** length):0{length}d}"
 
 
 def hash_password(password: str) -> str:

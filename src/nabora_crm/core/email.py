@@ -92,6 +92,33 @@ def _build_password_reset_text(reset_link: str) -> str:
     )
 
 
+def _build_otp_html(code: str) -> str:
+    return f"""
+    <html>
+      <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+        <h2>Your Nabora CRM login code</h2>
+        <p>Use the code below to sign in to your account:</p>
+        <p style="font-size: 2em; font-weight: bold; letter-spacing: 0.2em;">{code}</p>
+        <p style="color:#888;font-size:0.9em;">
+          This code expires in {settings.EMAIL_OTP_EXPIRE_MINUTES} minute(s) and can
+          only be used once. If you did not request this code, you can safely ignore
+          this email.
+        </p>
+      </body>
+    </html>
+    """
+
+
+def _build_otp_text(code: str) -> str:
+    return (
+        "Your Nabora CRM login code is:\n\n"
+        f"{code}\n\n"
+        f"This code expires in {settings.EMAIL_OTP_EXPIRE_MINUTES} minute(s) and can "
+        "only be used once.\n"
+        "If you did not request this code, you can safely ignore this email."
+    )
+
+
 def _send_email(
     *,
     to_email: str,
@@ -197,4 +224,25 @@ def send_password_reset_email(
         html_content=_build_password_reset_html(reset_link),
         text_content=_build_password_reset_text(reset_link),
         label="password reset",
+    )
+
+
+def send_otp_email(
+    *,
+    to_email: str,
+    otp_code: str,
+    to_name: str | None = None,
+) -> None:
+    """Send a one-time login code email via Brevo's HTTP API.
+
+    Raises:
+        EmailSendError: If BREVO_API_KEY is not set or the request fails.
+    """
+    _send_email(
+        to_email=to_email,
+        to_name=to_name,
+        subject="Your Nabora CRM login code",
+        html_content=_build_otp_html(otp_code),
+        text_content=_build_otp_text(otp_code),
+        label="login code",
     )

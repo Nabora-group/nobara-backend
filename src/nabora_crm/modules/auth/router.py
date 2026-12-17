@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 from nabora_crm.core.rate_limit import (
     FORGOT_PASSWORD_LIMIT,
     LOGIN_LIMIT,
+    OTP_LOGIN_LIMIT,
+    OTP_REQUEST_LIMIT,
     REFRESH_LIMIT,
     RESET_PASSWORD_LIMIT,
     limiter,
@@ -17,6 +19,8 @@ from nabora_crm.modules.auth.schemas import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
+    OtpLoginRequest,
+    OtpRequest,
     ResetPasswordRequest,
     TokenRequest,
     UserProfile,
@@ -25,7 +29,9 @@ from nabora_crm.modules.auth.service import (
     authenticate_user,
     change_password,
     create_token_pair,
+    login_with_email_otp,
     refresh_access_token,
+    request_email_otp,
     request_password_reset,
     reset_password,
 )
@@ -44,6 +50,38 @@ def login(
 ) -> dict[str, str]:
     """Authenticate a user and return access and refresh tokens."""
     user = authenticate_user(db, credentials.email, credentials.password)
+    return create_token_pair(user)
+
+
+@router.post("/otp/request")
+@limiter.limit(OTP_REQUEST_LIMIT)
+def request_otp_endpoint(
+    request: Request,
+    response: Response,
+    payload: OtpRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Email a one-time login code if the account exists and is active."""
+    request_email_otp(db, str(payload.email))
+    return {
+        "message": (
+            "If an account with that email exists, a login code has been sent."
+        )
+    }
+
+
+@router.post("/otp/login")
+@limiter.limit(OTP_LOGIN_LIMIT)
+def otp_login_endpoint(
+    request: Request,
+    response: Response,
+    payload: OtpLoginRequest,
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    """Authenticate a user with an emailed one-time code and return tokens."""
+    user = login_with_email_otp(
+        db, email=str(payload.email), code=payload.code
+    )
     return create_token_pair(user)
 
 

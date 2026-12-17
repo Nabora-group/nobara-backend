@@ -14,6 +14,7 @@ from nabora_crm.core.config import settings
 from nabora_crm.db.base import Base
 
 # Import all models so they are registered with Base.metadata
+import nabora_crm.modules.auth.models  # noqa: F401
 import nabora_crm.modules.users.models  # noqa: F401
 import nabora_crm.modules.crm.models  # noqa: F401
 import nabora_crm.modules.notifications.models  # noqa: F401

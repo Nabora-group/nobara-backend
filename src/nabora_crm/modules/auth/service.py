@@ -1,10 +1,12 @@
 import logging
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from jose import JWTError
 from sqlalchemy.orm import Session
 
-from nabora_crm.core.email import send_password_reset_email
+from nabora_crm.core.config import settings
+from nabora_crm.core.email import send_otp_email, send_password_reset_email
 from nabora_crm.core.exceptions import (
     AuthenticationError,
     DomainError,
@@ -19,11 +21,17 @@ from nabora_crm.core.security import (
     create_refresh_token,
     decode_password_reset_token,
     decode_refresh_token,
+    generate_otp_code,
     hash_password,
     verify_password,
 )
 from nabora_crm.modules.audit.models import AuditAction
 from nabora_crm.modules.audit.service import log_action
+from nabora_crm.modules.auth.repository import (
+    delete_otp,
+    get_otp_by_user_id,
+    upsert_otp,
+)
 from nabora_crm.modules.notifications.models import NotificationType
 from nabora_crm.modules.notifications.service import (
     ensure_welcome_notification,
@@ -234,6 +242,97 @@ def reset_password(db: Session, *, token: str, new_password: str) -> User:
         detail=f"User '{user.email}' reset their password.",
     )
     logger.info("Password reset completed for %s", user.email)
+    return user
+
+
+def request_email_otp(db: Session, email: str) -> None:
+    """Email a one-time login code to an active user.
+
+    Returns silently for unknown, pending, or inactive accounts so the endpoint
+    cannot be used to enumerate users.
+    """
+    user = get_user_by_email(db, email)
+    if user is None or user.is_pending or not user.is_active:
+        return
+
+    code = generate_otp_code()
+    expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(
+        minutes=settings.EMAIL_OTP_EXPIRE_MINUTES
+    )
+    otp = upsert_otp(
+        db,
+        user_id=user.id,
+        code_hash=hash_password(code),
+        expires_at=expires_at,
+    )
+
+    try:
+        send_otp_email(to_email=user.email, otp_code=code, to_name=user.full_name)
+    except EmailSendError:
+        delete_otp(db, otp)
+        logger.exception("Failed to send login code email to %s", user.email)
+        return
+
+    log_action(
+        db,
+        action=AuditAction.OTP_REQUESTED,
+        actor_id=user.id,
+        actor_email=user.email,
+        resource_type="user",
+        resource_id=str(user.id),
+        detail=f"Login code requested for '{user.email}'.",
+    )
+    logger.info("Login code email sent to %s", user.email)
+
+
+def login_with_email_otp(db: Session, *, email: str, code: str) -> User:
+    """Validate a one-time email code and return the user.
+
+    Codes are single-use, expire after ``EMAIL_OTP_EXPIRE_MINUTES``, and are
+    invalidated after ``EMAIL_OTP_MAX_ATTEMPTS`` failed attempts.
+    """
+    user = get_user_by_email(db, email)
+    if user is None or user.is_pending or not user.is_active:
+        raise AuthenticationError("Invalid or expired code")
+
+    otp = get_otp_by_user_id(db, user.id)
+    if otp is None:
+        raise AuthenticationError("Invalid or expired code")
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if otp.expires_at < now:
+        delete_otp(db, otp)
+        raise AuthenticationError("Invalid or expired code")
+
+    if otp.attempts >= settings.EMAIL_OTP_MAX_ATTEMPTS:
+        delete_otp(db, otp)
+        raise AuthenticationError("Too many incorrect attempts. Request a new code.")
+
+    if not verify_password(code, otp.code_hash):
+        otp.attempts += 1
+        db.commit()
+        log_action(
+            db,
+            action=AuditAction.OTP_FAILED,
+            actor_id=user.id,
+            actor_email=user.email,
+            resource_type="user",
+            resource_id=str(user.id),
+            detail=f"Failed email login code attempt for '{user.email}'.",
+        )
+        raise AuthenticationError("Invalid or expired code")
+
+    delete_otp(db, otp)
+    ensure_welcome_notification(db, user)
+    log_action(
+        db,
+        action=AuditAction.OTP_LOGIN,
+        actor_id=user.id,
+        actor_email=user.email,
+        resource_type="user",
+        resource_id=str(user.id),
+        detail=f"User '{user.email}' logged in with an email code.",
+    )
     return user
 
 
